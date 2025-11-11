@@ -1,98 +1,163 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8" />
-    <title>QnA Project - Real-Time</title>
-    <style>
-        body { font-family: Arial, sans-serif; max-width: 700px; margin: 2rem auto; background: #f9f9fa; color: #333; }
-        h1, h2 { text-align: center; }
-        form { display: flex; margin-bottom: 20px; }
-        input[type="text"] { flex: 1; padding: 10px; font-size: 1rem; border: 1px solid #ccc; border-radius: 5px 0 0 5px; }
-        button { padding: 10px 20px; font-size: 1rem; border: none; background: #007bff; color: white; border-radius: 0 5px 5px 0; cursor: pointer; }
-        button:hover { background: #0056b3; }
-        #questionsList { background: white; border-radius: 5px; padding: 15px; box-shadow: 0 0 8px rgba(0,0,0,0.1); max-height: 400px; overflow-y: auto; }
-        .question-item { padding: 8px 0; border-bottom: 1px solid #eee; }
-        .question-item:last-child { border: none; }
-        #message { margin-bottom: 15px; text-align: center; color: green; font-weight: bold; }
-    </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QnA Project - Welcome</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/static/css/index.css" rel="stylesheet">
 </head>
 <body>
-    <h1>Real-Time QnA App</h1>
-    <form id="questionForm">
-        <input type="text" id="questionInput" placeholder="Type your question here..." autocomplete="off" required />
-        <button type="submit">Ask</button>
-    </form>
-    <div id="message"></div>
-    <h2>All Questions</h2>
-    <div id="questionsList"></div>
-
+    <div class="container py-5 d-flex flex-column align-items-center">
+        
+        <div class="row w-100 gx-5 gy-4 justify-content-center">
+            
+            <div class="col-lg-6 order-lg-1 order-2">
+                <div class="agenda-table-card">
+                    <div class="agenda-header text-center">T4GC Summit 2025: c0mm0ns + 1nfra | Agenda</div>
+                    <table class="agenda-table">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Title</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>09:00 AM</td>
+                                <td><strong>Registration and Welcome Note</strong></td>
+                            </tr>
+                            <tr>
+                                <td>10:00 AM</td>
+                                <td><strong>Kandid with K: A candid conversation with Kailash Nadh...</strong></td>
+                            </tr>
+                            <tr>
+                                <td>10:50 AM</td>
+                                <td>
+                                    <strong>Panel- Tech as Common Infrastructure...</strong>
+                                    <small>Speakers: Vinay Kumar C, Suman Vijetta, Anwesha Sen, Shailiza Mayal</small>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>11:30 AM</td>
+                                <td>
+                                    <strong>Hear from the Builders: The journey of building a nationwide report...</strong>
+                                    <small>Speaker: Shashank Ongole</small>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>11:50 AM</td>
+                                <td>
+                                    <strong>What's Brewing in T4GC: Solving the OG Problem: Tech Adoption...</strong>
+                                    <small>Speaker: Akhila Somanath</small>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>12:30 PM</td>
+                                <td><strong>Lunch</strong></td>
+                            </tr>
+                            <tr>
+                                <td>1:30 PM</td>
+                                <td>
+                                    <strong>Fireside Chat- Impact of Open Source in the Social Sector...</strong>
+                                    <small>Speaker: Venkatesh Hariharan</small>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>2:00 PM</td>
+                                <td><strong>Hackathon Spotlight: The winning team of the Tech4Social Good Hackathon present their solution</strong></td>
+                            </tr>
+                            <tr>
+                                <td>2:20 PM</td>
+                                <td>
+                                    <strong>Roundtable: Why Data Interoperability Matters...</strong>
+                                    <small>Speakers: Bharath Pallavali, Tanya Kak</small>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>3:00 PM</td>
+                                <td><strong>Thank you Note</strong></td>
+                            </tr>
+                            <tr>
+                                <td>3:10 PM</td>
+                                <td><strong>Experience Commons: Explore interactive demos...</strong></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="col-lg-6 d-flex flex-column justify-content-center order-lg-2 order-1">
+                <h1 class="main-welcome-title text-center mb-4">Welcome to QnA</h1>
+                
+                <div class="jumbotron jumbotron-guest p-4 shadow rounded-4 text-center mb-4">
+                    <h2 class="welcome-title mb-3">Continue as Guest</h2>
+                    <p class="mb-4 text-muted">Access live QnA sessions, see ongoing discussions, and post your questions.</p>
+                    <a href="/static/sessions.html" class="btn btn-guest btn-lg w-100">Enter QnA as Guest</a>
+                </div>
+                
+                <div class="jumbotron jumbotron-moderator p-4 shadow rounded-4 text-center">
+                    <h2 class="welcome-title mb-3">Moderator Access</h2>
+                    <p class="mb-4 text-muted">Login as an event moderator to manage sessions & feeds in real-time.</p>
+                    <button id="moderatorOpenBtn" class="btn btn-moderator btn-lg w-100">Moderator Login</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal fade" id="pincodeModal" tabindex="-1" aria-labelledby="pincodeModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form id="moderatorForm" class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="pincodeModalLabel">Moderator Passcode</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input 
+                        type="password" 
+                        id="pincodeInput" 
+                        class="form-control mb-3" 
+                        placeholder="Enter Passcode" 
+                        required
+                    />
+                    <div id="pincodeError" class="text-danger text-center"></div>
+                </div>
+                <div class="modal-footer justify-content-center">
+                    <button type="submit" class="btn btn-primary">Login</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        const questionForm = document.getElementById("questionForm");
-        const questionInput = document.getElementById("questionInput");
-        const questionsList = document.getElementById("questionsList");
-        const message = document.getElementById("message");
+        // Show modal on moderator button click
+        const moderatorOpenBtn = document.getElementById('moderatorOpenBtn');
+        const pincodeModal = new bootstrap.Modal(document.getElementById('pincodeModal'));
+        moderatorOpenBtn.addEventListener('click', () => {
+            document.getElementById('pincodeError').textContent = '';
+            pincodeModal.show();
+        });
 
-        // WebSocket connection to backend
-        const wsProtocol = location.protocol === "https:" ? "wss" : "ws";
-        const ws = new WebSocket(`${wsProtocol}://${location.host}/ws/questions`);
+        const moderatorForm = document.getElementById('moderatorForm');
+        const pincodeInput = document.getElementById('pincodeInput');
+        const pincodeError = document.getElementById('pincodeError');
 
-        ws.onopen = () => {
-            console.log("WebSocket connection established");
-        };
+        const CORRECT_PINCODE = 'TechSummitT4GC';
+        const MODERATOR_TOKEN = 'super_secret_moderator_token'; // Match backend
 
-        ws.onmessage = event => {
-            const data = JSON.parse(event.data);
-            if(data.action === "new_question") {
-                appendQuestion(data.question);
-            }
-        };
-
-        ws.onclose = () => {
-            console.log("WebSocket connection closed");
-            message.textContent = "Connection lost, please refresh.";
-        };
-
-        // Add one question to list
-        function appendQuestion(question) {
-            const el = document.createElement("div");
-            el.className = "question-item";
-            el.textContent = `#${question.id}: ${question.text}`;
-            questionsList.appendChild(el);
-        }
-
-        // Load initial question list via HTTP GET
-        async function loadQuestions() {
-            const res = await fetch("/questions");
-            const data = await res.json();
-            questionsList.innerHTML = "";
-            data.forEach(q => appendQuestion(q));
-        }
-
-        // Handle form submit
-        questionForm.onsubmit = async e => {
+        moderatorForm.addEventListener('submit', (e) => {
             e.preventDefault();
-            const text = questionInput.value.trim();
-            if(!text) return;
-
-            const res = await fetch("/questions", {
-                method: "POST",
-                headers: {"Content-Type": "application/json"},
-                body: JSON.stringify({text})
-            });
-
-            if(res.ok) {
-                message.textContent = "Question submitted!";
-                questionInput.value = "";
-                // No need to reload questions because WebSocket will push update
+            const enteredPincode = pincodeInput.value.trim();
+            if (enteredPincode === CORRECT_PINCODE) {
+                pincodeError.textContent = '';
+                localStorage.setItem('moderator_token', MODERATOR_TOKEN); 
+                pincodeModal.hide();
+                window.location.href = '/static/sessions.html';
             } else {
-                message.textContent = "Failed to submit question.";
+                pincodeError.textContent = 'Invalid passcode. Please try again.';
+                localStorage.removeItem('moderator_token');
             }
-
-            setTimeout(() => message.textContent = "", 3000);
-        }
-
-        // Load initial questions on page load
-        window.onload = loadQuestions;
+        });
     </script>
 </body>
 </html>

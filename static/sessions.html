@@ -1,103 +1,496 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<title>Sessions - QnA</title>
-<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QnA Sessions Management</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="/static/css/style.css" rel="stylesheet">
+    <style>
+        /* Small style addition for the history list */
+        #questionsHistory {
+            max-height: 200px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background-color: #f8f9fa;
+            padding: 10px;
+            margin-top: 15px;
+            font-size: 0.9rem;
+        }
+        .history-item {
+            border-bottom: 1px dotted #eee;
+            padding: 5px 0;
+            color: #555;
+        }
+        
+        /* Custom Styles for New Layout (Image columns removed) */
+        .session-grid {
+            /* CRITICAL FIX: Align content to the top for proper button alignment */
+            display: flex;
+            align-items: flex-start; 
+            width: 100%;
+        }
+        
+        .session-details-col {
+            flex-grow: 1; 
+            padding-right: 20px;
+        }
+        .session-actions-col {
+            flex-shrink: 0;
+            padding-left: 15px;
+            text-align: right;
+            white-space: nowrap; 
+        }
+        /* Moderator question count badge style */
+        .question-count-badge {
+            font-size: 0.9em;
+            font-weight: 700;
+            padding: 0.4em 0.8em;
+            border-radius: 0.3rem;
+            background-color: #ffc107; /* Warning yellow */
+            color: #343a40;
+        }
+
+        /* --- MOBILE RESPONSIVENESS FIX --- */
+        @media (max-width: 768px) {
+            .session-grid {
+                flex-direction: column; /* Stack details and buttons vertically */
+                align-items: flex-start; /* Align stacked content to the left */
+            }
+            .session-details-col {
+                width: 100%; /* Details take full width */
+                padding-right: 0;
+                margin-bottom: 15px; /* Add spacing below details */
+            }
+            .session-actions-col {
+                width: 100%;
+                padding-left: 0;
+                text-align: left; /* Align buttons to the left */
+                
+                /* Ensure stacked buttons flow nicely */
+                display: flex;
+                flex-wrap: wrap; 
+                gap: 8px; /* Space between buttons */
+            }
+            .session-actions-col .btn {
+                margin-left: 0 !important; /* Override inline margin added by d-flex */
+            }
+        }
+    </style>
 </head>
 <body>
-<div class="container mt-5">
-    <div class="p-5 mb-4 bg-light rounded-3 shadow-sm">
-        <div class="container-fluid py-4 text-center">
-            <h1 class="display-5 fw-bold">Current QnA Sessions</h1>
-            <p class="fs-6 text-muted">Select a session to ask questions.</p>
-            <button id="addSessionBtn" class="btn btn-success mb-3">Add New Session</button>
+    <div class="container mt-5">
+        <div class="main-card">
+            <div class="container-fluid py-4 text-center">
+                <h1 class="header-title">Current QnA Sessions</h1>
+                <p class="fs-6 text-muted">Select a session to ask questions or manage the feed.</p>
+                <div id="authArea" class="mb-4">
+                    <span id="welcomeMsg" class="d-none badge bg-primary py-2 px-3">Welcome, Moderator!</span>
+                    <button id="moderatorLogoutBtn" class="btn btn-secondary btn-sm d-none">Logout</button>
+                    <button id="addSessionBtn" class="btn btn-success mt-2">✨ Add New Session</button>
+                </div>
+            </div>
+            <ul id="sessionsList" class="list-group">
+                </ul>
         </div>
-        <ul class="list-group" id="sessionsList"></ul>
     </div>
-</div>
 
-<!-- Modal for Adding Session -->
-<div class="modal fade" id="sessionModal" tabindex="-1" aria-labelledby="sessionModalLabel" aria-hidden="true">
-  <div class="modal-dialog">
-    <form id="sessionForm" class="modal-content">
-      <div class="modal-header">
-        <h5 class="modal-title" id="sessionModalLabel">Add New Session</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    <div class="modal fade" id="sessionModal" tabindex="-1" aria-labelledby="sessionModalLabel" aria-hidden="true">
+      <div class="modal-dialog">
+        <form id="sessionForm" class="modal-content">
+          <div class="modal-header bg-light">
+            <h5 class="modal-title" id="sessionModalLabel">Create New Session</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <input type="text" required placeholder="Session Name (Required)" class="form-control mb-2" id="sessionName" />
+            <textarea placeholder="Description" class="form-control mb-2" id="sessionDescription"></textarea>
+            <input type="text" placeholder="Speaker/Panel Name" class="form-control mb-2" id="sessionSpeaker" />
+            <input type="text" placeholder="Time (e.g., 10:00 AM - 11:30 AM)" class="form-control mb-2" id="sessionTime" />
+            </div>
+          <div class="modal-footer">
+            <button type="submit" class="btn btn-primary">Save Session</button>
+          </div>
+        </form>
       </div>
-      <div class="modal-body">
-        <input type="text" required placeholder="Session Name" class="form-control mb-2" id="sessionName" />
-        <textarea placeholder="Description" class="form-control mb-2" id="sessionDescription"></textarea>
-        <input type="text" placeholder="Speaker/Panel" class="form-control mb-2" id="sessionSpeaker" />
-        <input type="text" placeholder="Time" class="form-control mb-2" id="sessionTime" />
+    </div>
+    <div class="modal fade" id="loginModal" tabindex="-1" aria-labelledby="loginModalLabel" aria-hidden="true">
+      <div class="modal-dialog">
+        <form id="loginForm" class="modal-content">
+          <div class="modal-header bg-light">
+            <h5 class="modal-title" id="loginModalLabel">Moderator Login</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <input type="text" required placeholder="Username" class="form-control mb-2" id="loginUsername" value="admin" />
+            <input type="password" required placeholder="Password" class="form-control mb-2" id="loginPassword" value="password" />
+            <div id="loginError" class="text-danger"></div>
+          </div>
+          <div class="modal-footer">
+            <button type="submit" class="btn btn-primary">Login</button>
+          </div>
+        </form>
       </div>
-      <div class="modal-footer">
-        <button type="submit" class="btn btn-primary">Save Session</button>
-      </div>
-    </form>
-  </div>
-</div>
+    </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <div class="modal fade" id="postQuestionModal" tabindex="-1" aria-labelledby="postQuestionModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <form id="postQuestionForm" class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title" id="postQuestionModalLabel">Ask a Question</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted">Posting to session: <strong id="postingSessionName"></strong></p>
+                    <input type="hidden" id="postingSessionId">
+                    
+                    <p class="mt-3 mb-1 fw-bold text-dark">Previously Asked Questions:</p>
+                    <div id="questionsHistory">Loading history...</div>
+                    <hr>
+                    <textarea 
+                        id="postQuestionInput" 
+                        class="form-control" 
+                        rows="3" 
+                        placeholder="Type your question here..." 
+                        required
+                    ></textarea>
+                    <div id="postQuestionMsg" class="mt-3 text-center"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-primary">Submit Question</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 
-<script>
-const addSessionBtn = document.getElementById('addSessionBtn');
-const sessionModal = new bootstrap.Modal(document.getElementById('sessionModal'));
-const sessionForm = document.getElementById('sessionForm');
+    <script>
+    const addSessionBtn = document.getElementById('addSessionBtn');
+    const sessionsList = document.getElementById('sessionsList');
+    
+    // Auth Modals
+    const loginModal = new bootstrap.Modal(document.getElementById('loginModal'));
+    const loginForm = document.getElementById('loginForm');
+    const loginError = document.getElementById('loginError');
+    const moderatorLogoutBtn = document.getElementById('moderatorLogoutBtn');
+    const welcomeMsg = document.getElementById('welcomeMsg');
 
-addSessionBtn.addEventListener('click', () => sessionModal.show());
+    // Add Session Modals
+    const sessionModal = new bootstrap.Modal(document.getElementById('sessionModal'));
+    const sessionForm = document.getElementById('sessionForm');
+    
+    // Post Question Modals 
+    const postQuestionModal = new bootstrap.Modal(document.getElementById('postQuestionModal'));
+    const postQuestionForm = document.getElementById('postQuestionForm');
+    const postingSessionName = document.getElementById('postingSessionName');
+    const postingSessionId = document.getElementById('postingSessionId');
+    const postQuestionInput = document.getElementById('postQuestionInput');
+    const postQuestionMsg = document.getElementById('postQuestionMsg');
+    const questionsHistory = document.getElementById('questionsHistory'); 
 
-sessionForm.addEventListener('submit', async e => {
-    e.preventDefault();
-    const sessionData = {
-        name: document.getElementById('sessionName').value,
-        description: document.getElementById('sessionDescription').value,
-        speaker: document.getElementById('sessionSpeaker').value,
-        time: document.getElementById('sessionTime').value
-    };
 
-    const res = await fetch('/sessions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(sessionData)
+    const MODERATOR_TOKEN_KEY = 'moderator_token';
+    let isModerator = localStorage.getItem(MODERATOR_TOKEN_KEY) === 'super_secret_moderator_token'; 
+    
+    // --- Auth UI/Logic (Unchanged) ---
+    function updateAuthUI() {
+        isModerator = localStorage.getItem(MODERATOR_TOKEN_KEY) === 'super_secret_moderator_token';
+        
+        if (isModerator) {
+            moderatorLogoutBtn.classList.remove('d-none');
+            welcomeMsg.classList.remove('d-none');
+            addSessionBtn.classList.remove('d-none');
+        } else {
+            moderatorLogoutBtn.classList.add('d-none');
+            welcomeMsg.classList.add('d-none');
+            addSessionBtn.classList.add('d-none');
+        }
+    }
+    
+    moderatorLogoutBtn.addEventListener('click', () => {
+        localStorage.removeItem(MODERATOR_TOKEN_KEY);
+        window.location.href = '/static/index.html'; 
     });
 
-    if(res.ok) {
-        sessionModal.hide();
-        loadSessions();  // reload session list
-    } else {
-        alert('Failed to add session');
-    }
-});
+    loginForm.addEventListener('submit', async e => {
+        e.preventDefault();
+        const username = document.getElementById('loginUsername').value;
+        const password = document.getElementById('loginPassword').value;
 
-async function loadSessions() {
-    const res = await fetch('/sessions');
-    const sessions = await res.json();
-    const list = document.getElementById('sessionsList');
-    list.innerHTML = '';
-    sessions.forEach(session => {
-        const li = document.createElement('li');
-        li.className = 'list-group-item d-flex justify-content-between align-items-center';
+        const formData = new URLSearchParams();
+        formData.append('username', username);
+        formData.append('password', password);
 
-        li.innerHTML = `
-            <div>
-                <strong>${session.name}</strong><br>
-                <small>${session.description || ''}</small><br>
-                <small><em>Speaker/Panel: ${session.speaker || 'N/A'}</em></small><br>
-                <small><em>Time: ${session.time || 'N/A'}</em></small>
-            </div>
-            <button class="btn btn-primary btn-sm">Ask Questions</button>
-        `;
+        const res = await fetch('/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: formData
+        });
 
-        li.querySelector('button').onclick = () => {
-            window.location.href = `/static/post.html?session_id=${session.id}`;
+        if (res.ok) {
+            const data = await res.json();
+            localStorage.setItem(MODERATOR_TOKEN_KEY, data.access_token);
+            loginModal.hide();
+            updateAuthUI();
+            loadSessions();
+        } else {
+            loginError.textContent = 'Login failed. Check credentials.';
+        }
+    });
+    // --------------------
+
+    // --- Add Session Logic (MODIFIED - Removed image URL) ---
+    addSessionBtn.addEventListener('click', () => sessionModal.show());
+
+    sessionForm.addEventListener('submit', async e => {
+        e.preventDefault();
+        const sessionData = {
+            name: document.getElementById('sessionName').value,
+            description: document.getElementById('sessionDescription').value,
+            speaker: document.getElementById('sessionSpeaker').value,
+            time: document.getElementById('sessionTime').value,
+            // REMOVED: image_url property
         };
 
-        list.appendChild(li);
-    });
-}
+        const token = localStorage.getItem(MODERATOR_TOKEN_KEY);
+        const url = token ? `/sessions?auth_token=${token}` : '/sessions';
 
-window.onload = loadSessions;
-</script>
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(sessionData)
+        });
+
+        if(res.ok) {
+            sessionModal.hide();
+            loadSessions();
+            sessionForm.reset();
+        } else {
+            alert('Failed to add session. Authorization may be missing or backend model incomplete.');
+        }
+    });
+
+    async function toggleSession(sessionId, action) {
+        const token = localStorage.getItem(MODERATOR_TOKEN_KEY);
+        if (!token) {
+            alert('You must be logged in as a moderator to perform this action.');
+            return;
+        }
+
+        const url = `/sessions/${sessionId}/${action}?auth_token=${token}`;
+        const res = await fetch(url, { method: 'POST' });
+
+        if(res.ok) {
+            loadSessions();
+        } else {
+            alert(`Failed to ${action} session.`);
+        }
+    }
+    // --------------------
+
+    // --- Post Question Logic (Unchanged) ---
+    postQuestionForm.addEventListener('submit', async e => {
+        e.preventDefault();
+        const text = postQuestionInput.value.trim();
+        const sessionIntId = parseInt(postingSessionId.value); 
+
+        if (!text || isNaN(sessionIntId)) {
+            postQuestionMsg.textContent = 'Invalid question or session ID.';
+            postQuestionMsg.className = 'mt-3 text-center text-danger';
+            return;
+        }
+
+        const res = await fetch('/questions', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                text: text, 
+                session_id: sessionIntId
+            })
+        });
+
+        if (res.ok) {
+            postQuestionMsg.textContent = 'Question posted successfully!';
+            postQuestionMsg.className = 'mt-3 text-center text-success';
+            postQuestionInput.value = '';
+            setTimeout(() => {
+                postQuestionModal.hide();
+                loadSessions(); // Reload sessions to update question count!
+            }, 1500);
+        } else if (res.status === 403) {
+            postQuestionMsg.textContent = 'Post failed: Session is disabled.';
+            postQuestionMsg.className = 'mt-3 text-center text-danger';
+        } else {
+            postQuestionMsg.textContent = 'Post failed: Unknown error.';
+            postQuestionMsg.className = 'mt-3 text-center text-danger';
+        }
+    });
+
+    // Reset message and input when modal is closed
+    document.getElementById('postQuestionModal').addEventListener('hidden.bs.modal', function () {
+        postQuestionMsg.textContent = '';
+        postQuestionInput.value = '';
+    });
+    // --------------------
+
+    // --- Helper function to fetch and display question history (Unchanged) ---
+    async function fetchQuestionHistory(sessionId) {
+        questionsHistory.innerHTML = 'Loading questions...';
+        try {
+            const res = await fetch(`/questions?session_id=${sessionId}`);
+            const data = await res.json();
+
+            questionsHistory.innerHTML = ''; 
+
+            if (data.length === 0) {
+                questionsHistory.innerHTML = '<p class="text-center text-muted m-0">No questions asked yet.</p>';
+                return;
+            }
+
+            const displayCount = 5;
+            const fragment = document.createDocumentFragment();
+            
+            data.slice(0, displayCount).forEach(q => {
+                const div = document.createElement('div');
+                div.className = 'history-item';
+                div.textContent = `Q#${q.id}: ${q.text}`;
+                fragment.appendChild(div);
+            });
+            
+            questionsHistory.appendChild(fragment);
+            
+            if (data.length > displayCount) {
+                 questionsHistory.innerHTML += `<p class="text-center text-secondary m-0 mt-2">...and ${data.length - displayCount} more.</p>`;
+            }
+
+        } catch (error) {
+            questionsHistory.innerHTML = '<p class="text-center text-danger m-0">Failed to load history.</p>';
+            console.error("Error fetching question history:", error);
+        }
+    }
+    // --------------------
+
+
+    async function loadSessions() {
+        const token = localStorage.getItem(MODERATOR_TOKEN_KEY);
+        const url = token ? `/sessions?auth_token=${token}` : '/sessions';
+
+        const res = await fetch(url);
+        const sessions = await res.json();
+        
+        sessionsList.innerHTML = '';
+        if (sessions.length === 0) {
+            sessionsList.innerHTML = '<li class="list-group-item text-center text-muted">No sessions available.</li>';
+            return;
+        }
+
+        sessions.forEach(session => {
+            const li = document.createElement('li');
+            let sessionStatus = '';
+            
+            const questionCount = session.question_count || 0; 
+            
+            if (session.is_disabled === 1) {
+                sessionStatus = '<span class="badge bg-danger ms-2">DISABLED</span>';
+            }
+
+            const dimClass = session.is_disabled === 1 ? 'list-group-item-light' : '';
+            li.className = `list-group-item d-flex justify-content-between align-items-center ${dimClass}`; 
+
+            let buttonsHtml = '';
+            const askButtonData = `data-bs-toggle="modal" data-bs-target="#postQuestionModal" data-session-id="${session.id}" data-session-name="${session.name}"`;
+
+            // --- START NEW LAYOUT LOGIC (Mobile Optimized) ---
+            
+            // Build the action buttons based on role
+            if (isModerator) {
+                const disableText = session.is_disabled === 1 ? 'Enable' : 'Disable';
+                const disableClass = session.is_disabled === 1 ? 'btn-success' : 'btn-danger';
+                
+                // Moderator view (Read, Toggle, Q count)
+                buttonsHtml = `
+                    <span class="d-flex align-items-center flex-wrap gap-2">
+                        ${questionCount > 0 ? `<span class="question-count-badge badge bg-warning text-dark">${questionCount} Qs</span>` : ''}
+                        <button class="btn read-btn btn-sm read-btn">Read</button>
+                        <button class="btn ${disableClass} btn-sm toggle-btn" data-action="${session.is_disabled === 1 ? 'enable' : 'disable'}">${disableText}</button>
+                    </span>
+                `;
+            } else { // Guest View Logic
+                if (session.is_disabled !== 1) {
+                    // Session is ENABLED -> Show Ask Button
+                    buttonsHtml = `<button class="btn btn-primary btn-sm ask-btn" ${askButtonData}>Ask Questions</button>`;
+                } else {
+                    // Session is DISABLED -> Show Locked Button
+                    buttonsHtml = `<button class="btn btn-secondary btn-sm" disabled title="Session disabled">🔒 Session Locked</button>`;
+                }
+            }
+
+            // Assemble the final inner HTML structure
+            li.innerHTML = `
+                <div class="session-grid">
+                    <div class="session-details-col session-details">
+                        <strong>${session.name}</strong>${sessionStatus}
+                        <small>${session.description || 'No description provided.'}</small>
+                        <small>Time: <em>${session.time || 'N/A'}</em></small> 
+                        <small>Speaker: <em>${session.speaker || 'N/A'}</em></small>
+                    </div>
+                    
+                    <div class="session-actions-col">
+                        ${buttonsHtml}
+                    </div>
+                </div>
+            `;
+            // --- END NEW LAYOUT LOGIC ---
+            
+            // Moderator buttons event listeners must target the newly created buttons
+            if (isModerator) {
+                const readBtn = li.querySelector('.read-btn');
+                if (readBtn) {
+                     readBtn.onclick = () => {
+                        window.location.href = `/static/read.html?session_id=${session.id}`;
+                    };
+                }
+                
+                const toggleBtn = li.querySelector('.toggle-btn');
+                if (toggleBtn) {
+                    toggleBtn.onclick = (e) => {
+                        const action = e.target.getAttribute('data-action');
+                        toggleSession(session.id, action);
+                    };
+                }
+            }
+
+            sessionsList.appendChild(li);
+        });
+    }
+
+    // --- Dynamic Modal Content Setter (Unchanged) ---
+    document.getElementById('postQuestionModal').addEventListener('show.bs.modal', function (event) {
+        const button = event.relatedTarget;
+        const sessionId = button.getAttribute('data-session-id');
+        const sessionName = button.getAttribute('data-session-name');
+
+        if (button.closest('.list-group-item').classList.contains('list-group-item-light') && !isModerator) {
+            event.preventDefault(); 
+            alert('This session is currently disabled.');
+            return;
+        }
+
+        postingSessionName.textContent = sessionName;
+        postingSessionId.value = sessionId;
+        postQuestionMsg.textContent = ''; 
+        postQuestionInput.value = ''; 
+        
+        fetchQuestionHistory(sessionId);
+    });
+    // ------------------------------------------
+
+    window.onload = () => {
+        updateAuthUI();
+        loadSessions();
+    }
+    </script>
 </body>
 </html>
