@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <title>QnA Project - Real-Time</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 700px; margin: 2rem auto; background: #f9f9fa; color: #333; }
+        h1, h2 { text-align: center; }
+        form { display: flex; margin-bottom: 20px; }
+        input[type="text"] { flex: 1; padding: 10px; font-size: 1rem; border: 1px solid #ccc; border-radius: 5px 0 0 5px; }
+        button { padding: 10px 20px; font-size: 1rem; border: none; background: #007bff; color: white; border-radius: 0 5px 5px 0; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        #questionsList { background: white; border-radius: 5px; padding: 15px; box-shadow: 0 0 8px rgba(0,0,0,0.1); max-height: 400px; overflow-y: auto; }
+        .question-item { padding: 8px 0; border-bottom: 1px solid #eee; }
+        .question-item:last-child { border: none; }
+        #message { margin-bottom: 15px; text-align: center; color: green; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <h1>Real-Time QnA App</h1>
+    <form id="questionForm">
+        <input type="text" id="questionInput" placeholder="Type your question here..." autocomplete="off" required />
+        <button type="submit">Ask</button>
+    </form>
+    <div id="message"></div>
+    <h2>All Questions</h2>
+    <div id="questionsList"></div>
+
+    <script>
+        const questionForm = document.getElementById("questionForm");
+        const questionInput = document.getElementById("questionInput");
+        const questionsList = document.getElementById("questionsList");
+        const message = document.getElementById("message");
+
+        // WebSocket connection to backend
+        const wsProtocol = location.protocol === "https:" ? "wss" : "ws";
+        const ws = new WebSocket(`${wsProtocol}://${location.host}/ws/questions`);
+
+        ws.onopen = () => {
+            console.log("WebSocket connection established");
+        };
+
+        ws.onmessage = event => {
+            const data = JSON.parse(event.data);
+            if(data.action === "new_question") {
+                appendQuestion(data.question);
+            }
+        };
+
+        ws.onclose = () => {
+            console.log("WebSocket connection closed");
+            message.textContent = "Connection lost, please refresh.";
+        };
+
+        // Add one question to list
+        function appendQuestion(question) {
+            const el = document.createElement("div");
+            el.className = "question-item";
+            el.textContent = `#${question.id}: ${question.text}`;
+            questionsList.appendChild(el);
+        }
+
+        // Load initial question list via HTTP GET
+        async function loadQuestions() {
+            const res = await fetch("/questions");
+            const data = await res.json();
+            questionsList.innerHTML = "";
+            data.forEach(q => appendQuestion(q));
+        }
+
+        // Handle form submit
+        questionForm.onsubmit = async e => {
+            e.preventDefault();
+            const text = questionInput.value.trim();
+            if(!text) return;
+
+            const res = await fetch("/questions", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({text})
+            });
+
+            if(res.ok) {
+                message.textContent = "Question submitted!";
+                questionInput.value = "";
+                // No need to reload questions because WebSocket will push update
+            } else {
+                message.textContent = "Failed to submit question.";
+            }
+
+            setTimeout(() => message.textContent = "", 3000);
+        }
+
+        // Load initial questions on page load
+        window.onload = loadQuestions;
+    </script>
+</body>
+</html>

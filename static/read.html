@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Read Questions - QnA</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+</head>
+<body>
+<div class="container mt-5">
+    <div class="p-5 mb-4 bg-light rounded-3 shadow-sm">
+        <div class="container-fluid py-4 text-center">
+            <h1 class="display-5 fw-bold">Live Questions</h1>
+            <p class="fs-6 text-muted">Session ID: <span id="sessionIdDisplay"></span></p>
+        </div>
+        <div id="questions" class="border rounded p-3 bg-white" style="min-height: 300px; max-height: 500px; overflow-y: auto;"></div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const questionsDiv = document.getElementById('questions');
+    const sessionIdDisplay = document.getElementById('sessionIdDisplay');
+
+    function getSessionId() {
+        const urlParams = new URLSearchParams(window.location.search);
+        return urlParams.get('session_id');
+    }
+
+    const sessionId = getSessionId();
+    sessionIdDisplay.textContent = sessionId || 'Unknown';
+
+    function prependQuestion(question) {
+        if (!sessionId || question.session_id != parseInt(sessionId)) return; // Ignore questions from other sessions
+        const div = document.createElement('div');
+        div.className = 'question-item border-bottom py-2';
+        div.textContent = `#${question.id}: ${question.text}`;
+        questionsDiv.prepend(div);
+    }
+
+    async function loadQuestions() {
+        if (!sessionId) {
+            questionsDiv.textContent = 'Session ID missing in URL.';
+            return;
+        }
+        const res = await fetch(`/questions?session_id=${sessionId}`);
+        const data = await res.json();
+        questionsDiv.innerHTML = '';
+        data.forEach(prependQuestion);
+    }
+
+    // Setup WebSocket
+    const wsProtocol = location.protocol === 'https:' ? 'wss' : 'ws';
+    const ws = new WebSocket(`${wsProtocol}://${location.host}/ws/questions`);
+
+    ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        if (data.action === 'new_question') {
+            prependQuestion(data.question);
+        }
+    };
+
+    ws.onopen = () => console.log('WebSocket connected');
+    ws.onclose = () => console.log('WebSocket disconnected');
+
+    window.onload = loadQuestions;
+</script>
+</body>
+</html>
